@@ -962,10 +962,11 @@ def walkforward_rs_validation(closes_by_ticker, sample_every=21, horizon=63):
 
 
 def sanitize_nan(obj):
-    """PythonのNaNをJSON標準のnullに変換する（ブラウザのJSON.parseは裸のNaNトークンを
-    受け付けないため。json.dumpのデフォルト(allow_nan=True)はPython独自拡張でNaNをそのまま
-    書き出してしまい、それが原因でブラウザ側でJSONパースエラーになっていた）。"""
-    if isinstance(obj, float) and math.isnan(obj):
+    """PythonのNaN/infをJSON標準のnullに変換する（ブラウザのJSON.parseは裸のNaN/Infinity
+    トークンを受け付けないため。json.dumpのデフォルト(allow_nan=True)はPython独自拡張で
+    そのまま書き出してしまい、ブラウザ側でJSONパースエラーになる。allow_nan=Falseでは
+    infが混ざるとValueErrorで異常終了するため、出力前にここで除去する）。"""
+    if isinstance(obj, (float, np.floating)) and not math.isfinite(float(obj)):
         return None
     if isinstance(obj, dict):
         return {k: sanitize_nan(v) for k, v in obj.items()}
